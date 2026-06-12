@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+#
+# Azure Developer CLI (azd) project definition.
+# ---------------------------------------------------------------------------
+# `azd up`   -> provisions all infrastructure (infra/main.bicep), then the
+#               postprovision hook runs the end-to-end ingestion pipeline,
+#               then deploys the Function App (the API-first example).
+# `azd down` -> tears everything down.
+#
+# Everything authenticates with Managed Identity + RBAC. No keys in config.
+name: messy-supplychain-ai
+metadata:
+  template: messy-supplychain-ai@1.0.0
+
+# The single deployable service: the REST API "/ask" example (Capability 2),
+# hosted on an Azure Functions Flex Consumption plan.
+services:
+  api:
+    project: ./api
+    language: python
+    host: function
+
+# Lifecycle hooks. The ingestion pipeline runs after infrastructure is
+# provisioned (it only needs the Azure services, not the deployed Function),
+# using the operator's `az login` identity via RBAC. The Foundry agent is
+# created after the Function code is deployed (postdeploy), so its /ask tool
+# targets a live endpoint. continueOnError keeps a Foundry hiccup from failing
+# the whole `azd up` - the API capability still works.
+hooks:
+  postprovision:
+    windows:
+      shell: pwsh
+      run: ./scripts/ingest.ps1
+      interactive: true
+      continueOnError: false
+    posix:
+      shell: sh
+      run: ./scripts/ingest.sh
+      interactive: true
+      continueOnError: false
+  postdeploy:
+    windows:
+      shell: pwsh
+      run: ./scripts/setup-foundry-agent.ps1
+      interactive: true
+      continueOnError: true
+    posix:
+      shell: sh
+      run: ./scripts/setup-foundry-agent.sh
+      interactive: true
+      continueOnError: true

@@ -1,0 +1,14 @@
+{
+  "name": "{{DATASOURCE_NAME}}",
+  "type": "azureblob",
+  "credentials": {
+    "connectionString": "ResourceId={{STORAGE_RESOURCE_ID}};"
+  },
+  "container": {
+    "name": "{{UNSTRUCTURED_CONTAINER}}",
+    "query": "{{QUERY}}"
+  },
+  "dataDeletionDetectionPolicy": {
+    "@odata.type": "#Microsoft.Azure.Search.NativeBlobSoftDeleteDeletionDetectionPolicy"
+  }
+}

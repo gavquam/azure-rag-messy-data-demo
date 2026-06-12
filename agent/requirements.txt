@@ -1,0 +1,10 @@
+# Azure AI Foundry agent tooling (Capability 1 - managed agent).
+# Keyless to Azure (DefaultAzureCredential); the only credential handled here is
+# the Function key, used solely to let the agent's /ask OpenAPI tool call the API.
+# NOTE: pinned to the GA 1.0.0 line. azure-ai-projects 2.x repoints
+# project_client.agents to the new versioned-agent API and breaks the classic
+# create_agent / list_agents / threads+runs calls this code uses.
+azure-ai-projects==1.0.0
+azure-ai-agents==1.0.0
+azure-identity>=1.17.0
+PyYAML>=6.0

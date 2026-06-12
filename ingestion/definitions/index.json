@@ -1,0 +1,66 @@
+{
+  "name": "{{INDEX_NAME}}",
+  "fields": [
+    { "name": "id", "type": "Edm.String", "key": true, "filterable": true, "sortable": false, "facetable": false, "searchable": true, "analyzer": "keyword" },
+    { "name": "content", "type": "Edm.String", "searchable": true, "filterable": false, "sortable": false, "facetable": false, "analyzer": "standard.lucene" },
+    {
+      "name": "content_vector", "type": "Collection(Edm.Single)",
+      "searchable": true, "retrievable": false,
+      "dimensions": {{EMBED_DIMENSIONS}},
+      "vectorSearchProfile": "hnsw-aoai"
+    },
+    { "name": "source_system", "type": "Edm.String", "filterable": true, "facetable": true, "searchable": true, "sortable": true },
+    { "name": "source_type", "type": "Edm.String", "filterable": true, "facetable": true, "searchable": false, "sortable": true },
+    { "name": "file_name", "type": "Edm.String", "filterable": true, "facetable": false, "searchable": true, "sortable": true },
+    { "name": "row_id", "type": "Edm.String", "filterable": true, "facetable": false, "searchable": false, "sortable": false },
+    { "name": "timestamp", "type": "Edm.DateTimeOffset", "filterable": true, "facetable": false, "sortable": true },
+    { "name": "product", "type": "Edm.String", "filterable": true, "facetable": true, "searchable": true, "sortable": true },
+    { "name": "sku", "type": "Edm.String", "filterable": true, "facetable": true, "searchable": true, "sortable": true },
+    { "name": "region", "type": "Edm.String", "filterable": true, "facetable": true, "searchable": true, "sortable": true },
+    { "name": "country", "type": "Edm.String", "filterable": true, "facetable": true, "searchable": true, "sortable": true },
+    { "name": "distributor", "type": "Edm.String", "filterable": true, "facetable": true, "searchable": true, "sortable": true },
+    { "name": "quantity", "type": "Edm.Double", "filterable": true, "facetable": false, "sortable": true },
+    { "name": "unit", "type": "Edm.String", "filterable": true, "facetable": true, "searchable": false, "sortable": false },
+    { "name": "transaction_type", "type": "Edm.String", "filterable": true, "facetable": true, "searchable": true, "sortable": true },
+    { "name": "parent_id", "type": "Edm.String", "filterable": true, "facetable": false, "searchable": false, "sortable": false },
+    { "name": "title", "type": "Edm.String", "filterable": true, "facetable": false, "searchable": true, "sortable": false }
+  ],
+
+  "vectorSearch": {
+    "algorithms": [
+      { "name": "hnsw-algo", "kind": "hnsw", "hnswParameters": { "m": 4, "efConstruction": 400, "efSearch": 500, "metric": "cosine" } }
+    ],
+    "vectorizers": [
+      {
+        "name": "aoai-vectorizer",
+        "kind": "azureOpenAI",
+        "azureOpenAIParameters": {
+          "resourceUri": "{{AOAI_ENDPOINT}}",
+          "deploymentId": "{{EMBED_DEPLOYMENT}}",
+          "modelName": "{{EMBED_MODEL_NAME}}"
+        }
+      }
+    ],
+    "profiles": [
+      { "name": "hnsw-aoai", "algorithm": "hnsw-algo", "vectorizer": "aoai-vectorizer" }
+    ]
+  },
+
+  "semantic": {
+    "defaultConfiguration": "semantic-config",
+    "configurations": [
+      {
+        "name": "semantic-config",
+        "prioritizedFields": {
+          "titleField": { "fieldName": "title" },
+          "prioritizedContentFields": [ { "fieldName": "content" } ],
+          "prioritizedKeywordsFields": [
+            { "fieldName": "product" }, { "fieldName": "sku" },
+            { "fieldName": "region" }, { "fieldName": "distributor" },
+            { "fieldName": "source_system" }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,4 @@
+# Dependencies for the synthetic data generator (data/generate_data.py).
+# Pillow renders image-only "scanned" PDFs so Document Intelligence OCR is
+# genuinely exercised.
+Pillow>=10.3.0

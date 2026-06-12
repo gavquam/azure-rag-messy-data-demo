@@ -1,0 +1,11 @@
+# API + RAG core dependencies. Used by the Azure Function AND the local CLI.
+# Keyless auth throughout (azure-identity / Managed Identity).
+azure-functions>=1.21.0
+azure-identity>=1.17.0
+azure-search-documents>=11.5.2
+openai>=1.40.0
+# Foundry agents: orchestrator + specialists invoked server-side by the UI backend.
+# Pinned to GA 1.0.0 — azure-ai-projects 2.x changes the agents API surface and
+# breaks the classic create_agent / threads+runs calls in agents_api.py.
+azure-ai-projects==1.0.0
+azure-ai-agents==1.0.0

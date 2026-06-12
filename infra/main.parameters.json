@@ -1,0 +1,51 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "environmentName": {
+      "value": "${AZURE_ENV_NAME}"
+    },
+    "location": {
+      "value": "${AZURE_LOCATION}"
+    },
+    "principalId": {
+      "value": "${AZURE_PRINCIPAL_ID}"
+    },
+    "principalType": {
+      "value": "${AZURE_PRINCIPAL_TYPE=User}"
+    },
+    "searchSku": {
+      "value": "${SEARCH_SKU=basic}"
+    },
+    "searchLocation": {
+      "value": "${SEARCH_LOCATION=}"
+    },
+    "chatMiniModelName": {
+      "value": "${CHAT_MINI_MODEL=gpt-4.1-mini}"
+    },
+    "chatMiniModelVersion": {
+      "value": "${CHAT_MINI_MODEL_VERSION=2025-04-14}"
+    },
+    "chatModelName": {
+      "value": "${CHAT_MODEL=gpt-4.1}"
+    },
+    "chatModelVersion": {
+      "value": "${CHAT_MODEL_VERSION=2025-04-14}"
+    },
+    "embeddingModelName": {
+      "value": "${EMBEDDING_MODEL=text-embedding-3-large}"
+    },
+    "embeddingModelVersion": {
+      "value": "${EMBEDDING_MODEL_VERSION=1}"
+    },
+    "embeddingDimensions": {
+      "value": "${EMBEDDING_DIMENSIONS=3072}"
+    },
+    "openAiCapacity": {
+      "value": "${OPENAI_CAPACITY=20}"
+    },
+    "deployDocumentIntelligence": {
+      "value": "${DEPLOY_DOCUMENT_INTELLIGENCE=true}"
+    }
+  }
+}

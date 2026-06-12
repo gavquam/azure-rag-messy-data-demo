@@ -1,0 +1,126 @@
+openapi: 3.0.1
+info:
+  title: Supply Chain RAG API
+  description: >
+    API-first ("under the hood") Retrieval-Augmented Generation over messy,
+    multi-source supply-chain data. Calls Azure OpenAI + Azure AI Search directly
+    and returns a grounded answer with auditable citations, the model that was
+    used (cost-conscious routing), token usage, and an estimated cost per call.
+    All sample data is clearly synthetic.
+  version: "1.0.0"
+servers:
+  - url: https://REPLACE-WITH-YOUR-FUNCTION-HOSTNAME/api
+    description: Azure Functions host (value of SERVICE_API_ENDPOINT from `azd up`)
+paths:
+  /health:
+    get:
+      operationId: health
+      summary: Liveness probe
+      responses:
+        "200":
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+  /ask:
+    post:
+      operationId: ask
+      summary: Ask a grounded, cited question over the supply-chain index
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AskRequest"
+      responses:
+        "200":
+          description: Grounded answer with citations and cost
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AskResponse"
+        "400":
+          description: Bad request (missing or invalid question)
+        "500":
+          description: Internal error
+      security:
+        - functionKey: []
+components:
+  securitySchemes:
+    functionKey:
+      type: apiKey
+      in: header
+      name: x-functions-key
+      description: >
+        Azure Functions key. Retrieve with
+        `az functionapp keys list -g <rg> -n <function-name>`.
+        This is an inbound API credential managed by Azure; it is NOT a
+        service-to-service secret (Search/OpenAI/Storage all use Managed Identity).
+  schemas:
+    AskRequest:
+      type: object
+      required: [question]
+      properties:
+        question:
+          type: string
+          example: Which distributor reported a shortage of CoolFlow CF-72?
+        top_k:
+          type: integer
+          default: 6
+          description: Number of sources to retrieve and ground on.
+    AskResponse:
+      type: object
+      properties:
+        question:
+          type: string
+        answer:
+          type: string
+        citations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Citation"
+        model:
+          type: string
+          description: Azure OpenAI deployment that produced the answer.
+        routing:
+          type: object
+          properties:
+            tier:
+              type: string
+              example: cheap
+            reason:
+              type: string
+        usage:
+          type: object
+          properties:
+            prompt_tokens:
+              type: integer
+            completion_tokens:
+              type: integer
+            embedding_tokens:
+              type: integer
+            estimated_cost_usd:
+              type: number
+              format: float
+    Citation:
+      type: object
+      properties:
+        ref:
+          type: integer
+        source_system:
+          type: string
+        source_type:
+          type: string
+        file_name:
+          type: string
+        row_id:
+          type: string
+        timestamp:
+          type: string
+        snippet:
+          type: string

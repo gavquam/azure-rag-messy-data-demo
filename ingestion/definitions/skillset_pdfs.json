@@ -1,0 +1,75 @@
+{
+  "name": "{{SKILLSET_NAME}}",
+  "description": "SCANNED PDFs path (SYNTHETIC demo). Uses Azure AI Document Intelligence (Document Layout skill) to OCR + structure image-only PDFs into text chunks, then Azure OpenAI embeddings, then projects each chunk into the shared index. Keyless: Document Intelligence is billed/called via the search service Managed Identity (AIServicesByIdentity); embeddings use the same identity.",
+  "skills": [
+    {
+      "@odata.type": "#Microsoft.Skills.Util.DocumentIntelligenceLayoutSkill",
+      "name": "doclayout",
+      "description": "OCR + layout analysis of scanned PDFs via Azure AI Document Intelligence.",
+      "context": "/document",
+      "outputMode": "oneToMany",
+      "markdownHeaderDepth": "h3",
+      "inputs": [
+        { "name": "file_data", "source": "/document/file_data" }
+      ],
+      "outputs": [
+        { "name": "markdown_document", "targetName": "sections" }
+      ]
+    },
+    {
+      "@odata.type": "#Microsoft.Skills.Text.SplitSkill",
+      "name": "chunk",
+      "context": "/document/sections/*",
+      "textSplitMode": "pages",
+      "maximumPageLength": 2000,
+      "pageOverlapLength": 200,
+      "inputs": [
+        { "name": "text", "source": "/document/sections/*/content" }
+      ],
+      "outputs": [
+        { "name": "textItems", "targetName": "pages" }
+      ]
+    },
+    {
+      "@odata.type": "#Microsoft.Skills.Text.AzureOpenAIEmbeddingSkill",
+      "name": "embed",
+      "context": "/document/sections/*/pages/*",
+      "resourceUri": "{{AOAI_ENDPOINT}}",
+      "deploymentId": "{{EMBED_DEPLOYMENT}}",
+      "modelName": "{{EMBED_MODEL_NAME}}",
+      "dimensions": {{EMBED_DIMENSIONS}},
+      "inputs": [
+        { "name": "text", "source": "/document/sections/*/pages/*" }
+      ],
+      "outputs": [
+        { "name": "embedding", "targetName": "vector" }
+      ]
+    }
+  ],
+  "cognitiveServices": {
+    "@odata.type": "#Microsoft.Azure.Search.AIServicesByIdentity",
+    "subdomainUrl": "{{DOCINTEL_ENDPOINT}}",
+    "identity": null
+  },
+  "indexProjections": {
+    "selectors": [
+      {
+        "targetIndexName": "{{INDEX_NAME}}",
+        "parentKeyFieldName": "parent_id",
+        "sourceContext": "/document/sections/*/pages/*",
+        "mappings": [
+          { "name": "content", "source": "/document/sections/*/pages/*" },
+          { "name": "content_vector", "source": "/document/sections/*/pages/*/vector" },
+          { "name": "file_name", "source": "/document/metadata_storage_name" },
+          { "name": "title", "source": "/document/metadata_storage_name" },
+          { "name": "timestamp", "source": "/document/metadata_storage_last_modified" },
+          { "name": "source_system", "source": "/document/source_system" },
+          { "name": "source_type", "source": "/document/source_type" }
+        ]
+      }
+    ],
+    "parameters": {
+      "projectionMode": "skipIndexingParentDocuments"
+    }
+  }
+}

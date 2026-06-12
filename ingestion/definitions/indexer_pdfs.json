@@ -1,0 +1,14 @@
+{
+  "name": "{{INDEXER_NAME}}",
+  "dataSourceName": "{{DATASOURCE_NAME}}",
+  "skillsetName": "{{SKILLSET_NAME}}",
+  "targetIndexName": "{{INDEX_NAME}}",
+  "parameters": {
+    "batchSize": 5,
+    "configuration": {
+      "dataToExtract": "contentAndMetadata",
+      "parsingMode": "default",
+      "allowSkillsetToReadFileData": true
+    }
+  }
+}

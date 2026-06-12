@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.venv-ingest/
+.venv-agent/
+.python_packages/
+
+# Generated synthetic demo data (recreated by `azd up` / generate_data.py)
+data/generated/
+
+# azd / Azure
+.azure/
+*.env
+.env
+
+# Local run/deploy logs (environment-specific; recreated on each run)
+*.log
+
+# Azure Functions local
+api/local.settings.json
+
+# OS / editor
+.DS_Store
+Thumbs.db

@@ -1,0 +1,56 @@
+{
+  "name": "{{SKILLSET_NAME}}",
+  "description": "EMAILS path (SYNTHETIC demo). Native cracking of .txt/.eml -> chunk (SplitSkill) -> Azure OpenAI embeddings -> project each chunk into the shared index. Keyless: the embedding skill uses the search service Managed Identity (Cognitive Services OpenAI User role).",
+  "skills": [
+    {
+      "@odata.type": "#Microsoft.Skills.Text.SplitSkill",
+      "name": "chunk",
+      "context": "/document",
+      "textSplitMode": "pages",
+      "maximumPageLength": 2000,
+      "pageOverlapLength": 200,
+      "inputs": [
+        { "name": "text", "source": "/document/content" }
+      ],
+      "outputs": [
+        { "name": "textItems", "targetName": "pages" }
+      ]
+    },
+    {
+      "@odata.type": "#Microsoft.Skills.Text.AzureOpenAIEmbeddingSkill",
+      "name": "embed",
+      "context": "/document/pages/*",
+      "resourceUri": "{{AOAI_ENDPOINT}}",
+      "deploymentId": "{{EMBED_DEPLOYMENT}}",
+      "modelName": "{{EMBED_MODEL_NAME}}",
+      "dimensions": {{EMBED_DIMENSIONS}},
+      "inputs": [
+        { "name": "text", "source": "/document/pages/*" }
+      ],
+      "outputs": [
+        { "name": "embedding", "targetName": "vector" }
+      ]
+    }
+  ],
+  "indexProjections": {
+    "selectors": [
+      {
+        "targetIndexName": "{{INDEX_NAME}}",
+        "parentKeyFieldName": "parent_id",
+        "sourceContext": "/document/pages/*",
+        "mappings": [
+          { "name": "content", "source": "/document/pages/*" },
+          { "name": "content_vector", "source": "/document/pages/*/vector" },
+          { "name": "file_name", "source": "/document/metadata_storage_name" },
+          { "name": "title", "source": "/document/metadata_storage_name" },
+          { "name": "timestamp", "source": "/document/metadata_storage_last_modified" },
+          { "name": "source_system", "source": "/document/source_system" },
+          { "name": "source_type", "source": "/document/source_type" }
+        ]
+      }
+    ],
+    "parameters": {
+      "projectionMode": "skipIndexingParentDocuments"
+    }
+  }
+}

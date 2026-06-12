@@ -1,0 +1,7 @@
+# Ingestion pipeline dependencies (run locally by the azd postprovision hook).
+# All auth is keyless (Entra ID); no SDK uses API keys.
+azure-identity>=1.17.0
+azure-search-documents>=11.5.2
+azure-storage-blob>=12.20.0
+openai>=1.40.0
+requests>=2.32.0

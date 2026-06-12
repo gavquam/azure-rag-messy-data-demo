@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Messy Data, Many Sources — Supply Chain AI</title>
+<style>
+  :root {
+    --bg: #f3f4f6; --panel: #ffffff; --ink: #1b1b1f; --muted: #5f6368;
+    --line: #e2e4e8; --brand: #0f6cbd; --brand-dark: #0b5394;
+    --accent: #107c41; --warn: #c4314b; --chip: #eef3fb;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, Arial, sans-serif;
+         color: var(--ink); background: var(--bg); }
+  header { background: var(--panel); border-bottom: 1px solid var(--line);
+           padding: 14px 20px; }
+  header h1 { font-size: 17px; margin: 0; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 18px 20px 60px; }
+  .keybar { display: flex; gap: 8px; align-items: center; margin: 14px 0 4px;
+            font-size: 13px; }
+  .keybar input { flex: 0 1 380px; padding: 7px 9px; border: 1px solid var(--line);
+                  border-radius: 6px; font-size: 13px; }
+  .keybar .ok { color: var(--accent); } .keybar .bad { color: var(--warn); }
+  nav.tabs { display: flex; gap: 4px; margin: 16px 0 0; border-bottom: 1px solid var(--line); }
+  nav.tabs button { border: none; background: none; padding: 10px 14px; cursor: pointer;
+                    font-size: 14px; color: var(--muted); border-bottom: 2px solid transparent; }
+  nav.tabs button.active { color: var(--brand); border-bottom-color: var(--brand); font-weight: 600; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+           padding: 18px; margin-top: 16px; }
+  textarea, select, input.q { width: 100%; padding: 9px 10px; border: 1px solid var(--line);
+            border-radius: 7px; font-size: 14px; font-family: inherit; }
+  textarea { resize: vertical; min-height: 64px; }
+  label { display: block; font-size: 12.5px; color: var(--muted); margin: 10px 0 4px; }
+  button.go { margin-top: 12px; background: var(--brand); color: #fff; border: none;
+              padding: 9px 16px; border-radius: 7px; font-size: 14px; cursor: pointer; }
+  button.go:hover { background: var(--brand-dark); }
+  button.go:disabled { opacity: .55; cursor: default; }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; }
+  .row > div { flex: 1 1 220px; }
+  .answer { white-space: pre-wrap; line-height: 1.5; font-size: 14.5px; margin-top: 4px; }
+  .meta { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .chip { background: var(--chip); color: var(--brand-dark); border-radius: 999px;
+          padding: 3px 10px; font-size: 12px; }
+  .chip.cost { background: #eaf6ee; color: var(--accent); }
+  .chip.lat { background: #fdeef0; color: var(--warn); }
+  .agents { margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+  .agents b { color: var(--ink); }
+  .cites { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 10px; }
+  .cites h4 { margin: 0 0 6px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+  .cite { font-size: 12.5px; color: var(--ink); margin: 3px 0; }
+  .cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+  .cmp .col { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .cmp h3 { margin: 0 0 4px; font-size: 14px; } .cmp .sub { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+  .srcgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px,1fr)); gap: 14px; margin-top: 14px; }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 14px; background: var(--panel); }
+  .card .h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .card .h b { font-size: 14px; } .card .h span { font-size: 12px; color: var(--muted); }
+  .tag { display: inline-block; font-size: 11.5px; padding: 2px 8px; border-radius: 6px;
+         background: var(--chip); color: var(--brand-dark); margin: 6px 0; }
+  .sample { font-size: 12px; color: var(--ink); border-top: 1px dashed var(--line);
+            padding: 7px 0 0; margin-top: 7px; white-space: pre-wrap; }
+  .sample .f { color: var(--muted); }
+  .totals { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+  .totbox { background: var(--chip); border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+  .totbox b { display: block; font-size: 18px; color: var(--brand-dark); }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line);
+             border-top-color: var(--brand); border-radius: 50%; animation: spin .8s linear infinite;
+             vertical-align: middle; margin-left: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .hint { color: var(--muted); font-size: 12.5px; margin-top: 6px; }
+  .err { color: var(--warn); font-size: 13px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Messy Data, Many Sources — Supply Chain AI</h1>
+  <p>One Azure AI Search index over emails, scanned PDFs &amp; six ERP schemas · Foundry agents · all data is synthetic</p>
+</header>
+<div class="wrap">
+  <div class="keybar">
+    <span>Functions key:</span>
+    <input id="key" type="password" placeholder="paste x-functions-key (or add ?code=… to the URL)" />
+    <span id="keystate" class="bad">not set</span>
+  </div>
+
+  <nav class="tabs">
+    <button data-tab="chat" class="active">Chat</button>
+    <button data-tab="guided">Guided query</button>
+    <button data-tab="compare">Compare</button>
+    <button data-tab="sources">Source explorer</button>
+  </nav>
+
+  <!-- CHAT -->
+  <section id="tab-chat" class="panel">
+    <label>Ask the orchestrated multi-agent (it routes to the email/PDF and ERP specialists)</label>
+    <textarea id="chatq" placeholder="e.g. Does the emailed CoolFlow CF-72 shortage match what the ERP systems show on hand?"></textarea>
+    <button class="go" id="chatbtn">Ask orchestrator</button>
+    <div id="chatout"></div>
+  </section>
+
+  <!-- GUIDED -->
+  <section id="tab-guided" class="panel" hidden>
+    <p class="hint">Build a question from a template — no need to know the schema. Submitted to the orchestrated multi-agent.</p>
+    <div class="row">
+      <div>
+        <label>Question template</label>
+        <select id="gtmpl"></select>
+      </div>
+      <div>
+        <label>Product</label>
+        <input class="q" id="gproduct" value="CoolFlow CF-72" />
+      </div>
+      <div>
+        <label>Focus source (optional context)</label>
+        <select id="gsource"><option value="">Any / all sources</option></select>
+      </div>
+    </div>
+    <label>Preview</label>
+    <input class="q" id="gpreview" readonly />
+    <button class="go" id="gbtn">Run guided query</button>
+    <div id="gout"></div>
+  </section>
+
+  <!-- COMPARE -->
+  <section id="tab-compare" class="panel" hidden>
+    <label>One question, two approaches — single all-source agent vs. orchestrated specialists (latency + cost shown)</label>
+    <textarea id="cmpq" placeholder="e.g. Compare sell-in versus sell-out for the APAC region and flag any supplier emails about delays."></textarea>
+    <button class="go" id="cmpbtn">Run side-by-side</button>
+    <div class="cmp" id="cmpout" hidden>
+      <div class="col" id="col-single"><h3>Single agent</h3><div class="sub">supply-chain-assistant · all sources</div><div class="body"></div></div>
+      <div class="col" id="col-orch"><h3>Orchestrated multi-agent</h3><div class="sub">orchestrator → 2 specialists</div><div class="body"></div></div>
+    </div>
+  </section>
+
+  <!-- SOURCES -->
+  <section id="tab-sources" class="panel" hidden>
+    <div class="row" style="align-items:center;justify-content:space-between">
+      <div><label style="margin:0">The messy inputs unified into the index</label></div>
+      <div style="flex:0 0 auto"><button class="go" id="srcbtn" style="margin:0">Load sources</button></div>
+    </div>
+    <div class="totals" id="srctotals"></div>
+    <div class="srcgrid" id="srcgrid"></div>
+  </section>
+</div>
+
+<script>
+const API = "/api";
+
+// ---- function key: from ?code= or the input box ----
+const keyInput = document.getElementById("key");
+const keyState = document.getElementById("keystate");
+const urlCode = new URLSearchParams(location.search).get("code");
+if (urlCode) keyInput.value = urlCode;
+function refreshKeyState() {
+  const ok = keyInput.value.trim().length > 0;
+  keyState.textContent = ok ? "set" : "not set";
+  keyState.className = ok ? "ok" : "bad";
+}
+keyInput.addEventListener("input", refreshKeyState);
+refreshKeyState();
+
+function withCode(path) {
+  const k = keyInput.value.trim();
+  return API + path + (k ? ("?code=" + encodeURIComponent(k)) : "");
+}
+async function apiPost(path, body) {
+  const res = await fetch(withCode(path), {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+  return data;
+}
+async function apiGet(path) {
+  const res = await fetch(withCode(path));
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+  return data;
+}
+
+// ---- tabs ----
+document.querySelectorAll("nav.tabs button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("nav.tabs button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    ["chat","guided","compare","sources"].forEach(t =>
+      document.getElementById("tab-" + t).hidden = (t !== btn.dataset.tab));
+  });
+});
+
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function renderResult(r) {
+  if (r.status === "failed") return `<div class="err">Agent run failed: ${esc(r.error)}</div>`;
+  let html = `<div class="answer">${esc(r.answer)}</div>`;
+  if (r.agents_used && r.agents_used.length) {
+    html += `<div class="agents"><b>Specialists invoked:</b> ${r.agents_used.map(esc).join(" · ")}</div>`;
+  }
+  const u = r.usage || {};
+  html += `<div class="meta">
+    <span class="chip">agent: ${esc(r.agent)}</span>
+    <span class="chip lat">${r.latency_ms} ms</span>`;
+  if (u.estimated_cost_usd != null && (u.prompt_tokens || u.completion_tokens)) {
+    html += `<span class="chip cost">~$${u.estimated_cost_usd.toFixed(6)}</span>
+             <span class="chip">${u.prompt_tokens||0}+${u.completion_tokens||0} tok</span>`;
+  }
+  html += `</div>`;
+  if (r.citations && r.citations.length) {
+    html += `<div class="cites"><h4>Citations</h4>` +
+      r.citations.map(c => `<div class="cite">• ${esc(c.title)} ${c.url ? esc(c.url) : ""}</div>`).join("") +
+      `</div>`;
+  }
+  return html;
+}
+
+// ---- chat ----
+const chatBtn = document.getElementById("chatbtn");
+chatBtn.addEventListener("click", async () => {
+  const q = document.getElementById("chatq").value.trim();
+  const out = document.getElementById("chatout");
+  if (!q) { out.innerHTML = `<div class="err">Enter a question.</div>`; return; }
+  out.innerHTML = `<div class="hint">Running orchestrator<span class="spinner"></span></div>`;
+  chatBtn.disabled = true;
+  try { out.innerHTML = renderResult(await apiPost("/agent/chat", { question: q, mode: "orchestrated" })); }
+  catch (e) { out.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  finally { chatBtn.disabled = false; }
+});
+
+// ---- guided ----
+const TEMPLATES = [
+  { label: "Where is {product} reported short or delayed?", make: p => `Where is ${p} reported short or delayed, and which source says so?` },
+  { label: "How much {product} is on hand across all systems?", make: p => `How much ${p} is on hand across all ERP systems? Total it and cite each source.` },
+  { label: "Reconcile emails vs ERP for {product}", make: p => `Does any supplier email about ${p} match what the ERP systems show? Reconcile and note conflicts.` },
+  { label: "Summarize scanned POs / packing slips for {product}", make: p => `Summarize any scanned purchase orders or packing slips that mention ${p}.` },
+  { label: "Compare sell-in vs sell-out for {product}", make: p => `Compare sell-in versus sell-out for ${p} and explain any discrepancy.` },
+];
+const gtmpl = document.getElementById("gtmpl");
+TEMPLATES.forEach((t,i) => { const o=document.createElement("option"); o.value=i; o.textContent=t.label; gtmpl.appendChild(o); });
+const gproduct = document.getElementById("gproduct");
+const gpreview = document.getElementById("gpreview");
+const gsource = document.getElementById("gsource");
+function refreshPreview() {
+  const t = TEMPLATES[gtmpl.value || 0];
+  let q = t.make(gproduct.value.trim() || "the product");
+  if (gsource.value) q += ` (focus on the ${gsource.value} source if relevant)`;
+  gpreview.value = q;
+}
+[gtmpl, gproduct, gsource].forEach(el => el.addEventListener("input", refreshPreview));
+refreshPreview();
+const gbtn = document.getElementById("gbtn");
+gbtn.addEventListener("click", async () => {
+  const out = document.getElementById("gout");
+  out.innerHTML = `<div class="hint">Running orchestrator<span class="spinner"></span></div>`;
+  gbtn.disabled = true;
+  try { out.innerHTML = renderResult(await apiPost("/agent/chat", { question: gpreview.value, mode: "orchestrated" })); }
+  catch (e) { out.innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  finally { gbtn.disabled = false; }
+});
+
+// ---- compare ----
+const cmpBtn = document.getElementById("cmpbtn");
+cmpBtn.addEventListener("click", async () => {
+  const q = document.getElementById("cmpq").value.trim();
+  const box = document.getElementById("cmpout");
+  const single = document.querySelector("#col-single .body");
+  const orch = document.querySelector("#col-orch .body");
+  if (!q) { box.hidden = false; single.innerHTML = `<div class="err">Enter a question.</div>`; orch.innerHTML = ""; return; }
+  box.hidden = false; cmpBtn.disabled = true;
+  single.innerHTML = orch.innerHTML = `<div class="hint">Running<span class="spinner"></span></div>`;
+  const run = (mode, el) => apiPost("/agent/chat", { question: q, mode })
+    .then(r => el.innerHTML = renderResult(r))
+    .catch(e => el.innerHTML = `<div class="err">${esc(e.message)}</div>`);
+  await Promise.all([run("single", single), run("orchestrated", orch)]);
+  cmpBtn.disabled = false;
+});
+
+// ---- sources ----
+const srcBtn = document.getElementById("srcbtn");
+async function loadSources() {
+  const totals = document.getElementById("srctotals");
+  const grid = document.getElementById("srcgrid");
+  totals.innerHTML = ""; grid.innerHTML = `<div class="hint">Loading<span class="spinner"></span></div>`;
+  srcBtn.disabled = true;
+  try {
+    const d = await apiGet("/sources");
+    let t = `<div class="totbox"><b>${d.total}</b>documents indexed</div>`;
+    (d.by_type || []).forEach(bt => t += `<div class="totbox"><b>${bt.count}</b>${esc(bt.label)}</div>`);
+    totals.innerHTML = t;
+    grid.innerHTML = (d.sources || []).map(s => {
+      const samples = (s.samples || []).map(sm =>
+        `<div class="sample"><span class="f">${esc(sm.file_name)}${sm.row_id ? " · row "+esc(sm.row_id) : ""}${sm.timestamp ? " · "+esc(sm.timestamp) : ""}</span>\n${esc(sm.snippet)}</div>`
+      ).join("");
+      return `<div class="card">
+        <div class="h"><b>${esc(s.source_system)}</b><span>${s.count} docs</span></div>
+        <div class="tag">${esc(s.type_label || s.source_type)}</div>
+        ${samples}
+      </div>`;
+    }).join("");
+    // populate guided focus dropdown too
+    gsource.innerHTML = `<option value="">Any / all sources</option>` +
+      (d.sources || []).map(s => `<option value="${esc(s.source_system)}">${esc(s.source_system)}</option>`).join("");
+  } catch (e) {
+    grid.innerHTML = `<div class="err">${esc(e.message)}</div>`;
+  } finally { srcBtn.disabled = false; }
+}
+srcBtn.addEventListener("click", loadSources);
+</script>
+</body>
+</html>
